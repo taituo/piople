@@ -1,6 +1,7 @@
 node_modules
 data
 test
-scripts
+scripts/*
+!scripts/society-market.ts
 .git
 *.md

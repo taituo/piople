@@ -1,0 +1,65 @@
+# The markets Desk, long-running: Core's Store, the Host with the CEO, the analyst and the konkari, and the Polymarket
+# feed in one pod (scripts/society-market.ts with SERVE=1). Image, secrets and the watchlist come from scripts/k8s-desk.sh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: piople-desk
+  labels: { app.kubernetes.io/part-of: piople-desk }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: desk-data, namespace: piople-desk }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: desk, namespace: piople-desk, labels: { app.kubernetes.io/name: piople-desk } }
+spec:
+  replicas: 1                      # one Store writer, one host lease per agent
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app.kubernetes.io/name: piople-desk } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: piople-desk } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: desk
+          image: IMAGE
+          imagePullPolicy: IfNotPresent
+          command: ["node", "--no-warnings", "scripts/society-market.ts"]
+          env:
+            - { name: SERVE, value: "1" }
+            - { name: POLL_MIN, value: "15" }
+            - { name: STATE, value: /data }
+            - { name: WATCHLIST, value: /config/watchlist.json }
+            - { name: LIVE_BASE_URL, value: "http://10.91.1.1:8788/v1" }
+            - { name: LIVE_MODEL, value: deepseek-v4-flash }
+            - { name: JEV_MODEL, value: typesafe/jev-1.13-20260917 }
+            - { name: LIVE_API_KEY, valueFrom: { secretKeyRef: { name: desk-keys, key: gateway } } }
+            - { name: JEV_API_KEY, valueFrom: { secretKeyRef: { name: desk-keys, key: openrouter } } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: 500m, memory: 512Mi } }
+          volumeMounts: [{ name: data, mountPath: /data }, { name: config, mountPath: /config }, { name: tmp, mountPath: /tmp }]
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: desk-data } }
+        - { name: config, configMap: { name: desk-watchlist } }
+        - { name: tmp, emptyDir: {} }
+---
+# Nothing comes in (people reach the Desk with kubectl exec); out only DNS, the model gateway and HTTPS
+# (Polymarket, OpenRouter for Jev), never the cluster's own networks.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: desk, namespace: piople-desk }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to: [{ ipBlock: { cidr: 10.91.1.1/32 } }]
+      ports: [{ protocol: TCP, port: 8788 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16] } }]
+      ports: [{ protocol: TCP, port: 443 }]

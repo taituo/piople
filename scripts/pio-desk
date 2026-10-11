@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Talk with the long-running markets Desk as human:tuomas (PIO_ACTOR to be someone else).
+#   scripts/pio-desk say "Mitä mieltä olette?"   post to the Desk; the agents answer within seconds
+#   scripts/pio-desk read [N]                   the last N Desk messages (default 20)
+#   scripts/pio-desk log                        follow the pod's log (polls, wakes, reports)
+#   scripts/pio-desk <op> [--arg value ...]      any piople op against the Desk's Store
+set -euo pipefail
+NS=piople-desk
+AS="${PIO_ACTOR:-human:tuomas}"
+pio() { kubectl -n $NS exec deploy/desk -- node --no-warnings src/cli/main.ts --db /data/core.sqlite --as "$AS" "$@"; }
+case "${1:-}" in
+  say) shift; pio post --context desk --text "$*" >/dev/null && echo "posted as $AS" ;;
+  read)
+    kubectl -n $NS exec deploy/desk -- node --no-warnings --input-type=module -e '
+      import { Store } from "/app/src/core/index.ts";
+      const s = new Store("/data/core.sqlite"), out = [];
+      for (let after = 0; ;) { const p = s.readEvents("desk", process.argv[1], after, 200); out.push(...p); if (!p.length) break; after = p.at(-1).seq; }
+      for (const e of out.filter((e) => e.type === "message.posted").slice(-Number(process.argv[2]))) console.log(`${e.actorId.padEnd(15)} ${e.data.text}\n`);
+      s.close();' "$AS" "${2:-20}" ;;
+  log) kubectl -n $NS logs -f deploy/desk ;;
+  ""|help) sed -n '2,7p' "$0" ;;
+  *) pio "$@" ;;
+esac

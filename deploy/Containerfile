@@ -1,9 +1,10 @@
-# Core, the one-shot worker and the host entries in one image (Node 22 runs the .ts sources directly).
+# Core, the one-shot worker, the host entries and the scripts (the markets Desk) in one image (Node 22 runs the .ts sources directly).
 FROM docker.io/library/node:22-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY src ./src
+COPY scripts/society-market.ts ./scripts/
 ENV NODE_ENV=production
 USER 10001:10001
 CMD ["node", "--no-warnings", "src/http/main.ts"]
