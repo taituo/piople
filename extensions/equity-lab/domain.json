@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "domainId": "equity-research",
+  "name": "Piople Equity Research",
+  "version": "0.3.0",
+  "engine": "piople-core",
+  "piopleVersion": "0.0.1",
+  "realmDefault": "realm-equity-lab",
+  "conversation": {
+    "actor": "agent:equity-desk",
+    "channel": "equity-research-desk",
+    "interface": [
+      "text",
+      "MCP via Piople"
+    ],
+    "voice": "external speech-to-text and text-to-speech adapters only"
+  },
+  "data": {
+    "required": "CSV OHLCV",
+    "headers": "date,symbol,open,high,low,close,volume",
+    "demo": "synthetic",
+    "feeds": "bring your own licensed feed"
+  },
+  "risk": {
+    "execution": "paper-only",
+    "allowLiveTrading": false,
+    "realBrokerConnector": false
+  },
+  "agents": [
+    {
+      "id": "momentum20",
+      "name": "Momentum 20",
+      "role": "strategy"
+    },
+    {
+      "id": "momentum60",
+      "name": "Momentum 60",
+      "role": "strategy"
+    },
+    {
+      "id": "reversion5",
+      "name": "Mean Reversion 5",
+      "role": "strategy"
+    },
+    {
+      "id": "breakout20",
+      "name": "Breakout 20",
+      "role": "strategy"
+    },
+    {
+      "id": "sma_cross",
+      "name": "SMA 20/60",
+      "role": "strategy"
+    },
+    {
+      "id": "low_vol",
+      "name": "Low Volatility",
+      "role": "strategy"
+    },
+    {
+      "id": "relative_strength",
+      "name": "Relative Strength",
+      "role": "strategy"
+    },
+    {
+      "id": "contrarian20",
+      "name": "Contrarian 20",
+      "role": "strategy"
+    },
+    {
+      "id": "equal_weight",
+      "name": "Equal Weight",
+      "role": "benchmark"
+    },
+    {
+      "id": "cash",
+      "name": "Cash",
+      "role": "benchmark"
+    },
+    {
+      "id": "llm_trader",
+      "name": "LLM trader (blind)",
+      "role": "strategy"
+    },
+    {
+      "id": "assessor",
+      "name": "Independent Scorekeeper",
+      "role": "evaluator"
+    },
+    {
+      "id": "desk",
+      "name": "Research Desk",
+      "role": "conversation"
+    }
+  ],
+  "permissions": {
+    "strategyLedger": "owner+individual strategy actor only",
+    "assessment": "owner+assessor only",
+    "conversation": "owner+desk only by default"
+  },
+  "qualityGates": [
+    "no-lookahead",
+    "ledger-hash-chain",
+    "restart-replay",
+    "simulation-only",
+    "independent-scorekeeper",
+    "piople-protocol-auth"
+  ]
+}

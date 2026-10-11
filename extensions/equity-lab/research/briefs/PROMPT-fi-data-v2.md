@@ -1,0 +1,38 @@
+Write a long, thorough, fully sourced research report (target 5,000 to 8,000 words, not a summary; use as many sources as needed, at least 30 distinct ones). A previous attempt was too short, mixed up its sections, gave only domain names instead of links and filled in "last checked" dates it had not checked. Do not repeat those faults. Any claim you cannot support with a link you opened must be marked UNVERIFIED, not stated as fact.
+
+## Context
+I run a small open-source paper-trading lab: no real money, no live orders, no investment advice. It runs automatically every weekday on a home server in Finland and simulates 10 rule-based strategies and one language-model strategy on daily prices of 10 Nasdaq Helsinki large caps: Nokia (NOKIA.HE), Sampo (SAMPO.HE), Kone (KNEBV.HE), Neste (NESTE.HE), UPM (UPM.HE), Fortum (FORTUM.HE), Elisa (ELISA.HE), Stora Enso (STERV.HE), Wärtsilä (WRT1V.HE), Nordea (NDA-FI.HE). History: about 2 years of daily open, high, low, close, volume. Orders are simulated at the next day's open with a flat 10 bps fee, 5 bps slippage, volume cap 1% of daily volume. Today all prices come from the unofficial Yahoo Finance chart endpoint, split-adjusted but not dividend-adjusted, current constituents only. I may publish the code and the derived results (equity curves, scoreboards) openly; I will not sell data or advise anyone.
+
+## Part A: Price data and licences (about 2,000 words)
+A1. For each of these, find the actual terms and quote the decisive sentences with the link and the date you read them: Yahoo Finance (terms of service and any developer or API terms), Nasdaq Nordic / Nasdaq Helsinki end-of-day data (the real current price list and licence documents: data product names, monthly price in EUR, the licence classes for internal use, display, derived data and redistribution), EOD Historical Data, Financial Modeling Prep, Alpha Vantage, Twelve Data, Polygon/Massive if it covers Helsinki, Börsdata, Refinitiv/LSEG and any Finnish or Nordic vendor you find (for example Inderes, Kauppalehti, Millistream, Quotemedia). For every vendor answer: does it cover Nasdaq Helsinki; history depth; splits adjusted; dividends adjusted (total return series); delisted and merged companies included; rate limits; price in EUR for the plan that fits; is automated personal use allowed; may derived results be published; is open-source publication of code that calls the API allowed.
+A2. Say clearly, with quotes, whether the unofficial Yahoo endpoint may be used for this project and what the risk is in practice (blocking, legal). Quote also what the yfinance project itself says.
+A3. Does a published equity curve or scoreboard computed from vendor data count as "derived data" that needs a licence, under each vendor's terms and under the Nasdaq licence classes? Quote the definitions.
+A4. Rank the options for this lab and give the cheapest compliant setup.
+
+## Part B: Dividends, total return and survivorship (about 2,000 words)
+B1. How much return does ignoring dividends remove for Finnish large caps? Give the dividend yield of each of the 10 companies above for each year 2015-2025 with sources (annual reports, Nasdaq or the companies' own investor pages), and compute the average yearly gap between price return and total return for the OMXH25 and for this 10-stock basket. Show the calculation. Also give the published OMXH25 price index vs OMXH25 gross total return index (OMXH25GI) figures for 2015-2025 and their source.
+B2. Survivorship bias: a separate question. How large is it in published research (give the papers with links: Elton, Gruber and Blake; Brown, Goetzmann, Ibbotson and Ross; Rohleder, Scholz and Wilkens; any Nordic or European study), and how large would it plausibly be for a basket of Helsinki large caps held for 2 years? List the companies that left the OMXH25 or were delisted or merged since 2015 (for example because of mergers or takeovers) and what happened to their prices.
+B3. The cheapest correct implementation: which vendor fields give total return and delisted securities, and where to get historical OMXH25 / OMXHPI constituent lists (Nasdaq index notices, vendor files). Say what is free and what costs money.
+
+## Part C: Trading costs and frictions (about 1,500 words)
+C1. Current, dated price lists with links for brokers a Finnish resident can use for Helsinki stocks: Nordnet, OP, Danske Bank, Aktia, S-Pankki, Handelsbanken, Saxo, Interactive Brokers, DEGIRO if available. Give commission formulas, minimum fees, custody fees, FX fees, and the effective cost in basis points per side for order sizes 1,000, 5,000, 20,000 and 50,000 EUR. Show the arithmetic.
+C2. Bid-ask spread for each of the 10 stocks in basis points: use Nasdaq Nordic statistics, FIN-FSA or ESMA liquidity data, or academic or market-quality reports, with dates. Say how it varies in the opening and closing auctions and how it differs when orders are placed at the open (the simulator fills at the open price plus 5 bps).
+C3. Market impact for 1,000-50,000 EUR orders in these stocks (average daily turnover of each stock in EUR and the order as a share of it). Is the 1% volume cap realistic?
+C4. Taxes: financial transaction tax or transfer tax (varainsiirtovero) rules for listed shares in Finland, with the law reference; tax on gains for an individual (capital income tax rates, osakesäästötili); what records a hobby paper-trading publication needs. Mark what is not legal advice.
+C5. Give a recommended default (fee bps, slippage bps, volume cap) for a simulator of Helsinki large caps, justified by your numbers, and say whether the current 10 bps + 5 bps is too high, too low or reasonable. Do not call it good or bad without the numbers.
+
+## Part D: Publication boundary (about 500 words)
+When does publishing model-generated portfolio results become regulated investment advice, investment research or a financial service in Finland/EU (MiFID II, FIN-FSA guidance)? What disclaimer wording is used in practice? Mark what needs a lawyer.
+
+## Source rules
+Prefer primary sources: Nasdaq pages and licence documents, FIN-FSA, ESMA, Finlex, Vero.fi, vendor terms and price pages, company annual reports, peer-reviewed papers. Every number needs a link and a date. Quote licence wording exactly where it decides the answer. Blogs and forums are weak evidence; label them. If sources conflict, show both. Never invent a figure, URL or date; write UNVERIFIED or "not found" instead. Do not recommend any security or give investment advice.
+
+## Format
+Write the report in English; write the Summary in Finnish. Use exactly these sections, in this order, with real markdown headings and real markdown tables (no collapsed text):
+1. Summary (Finnish, at most 15 lines, with the decision-relevant conclusions of parts A-D)
+2. Part A, Part B, Part C, Part D as above, with sub-headings A1-A4 and so on
+3. Sources: a table with columns: # | name | full URL | what it was used for | exact quote (if licence) | date you read it
+4. Numbers: every figure with source number, date; mark estimates as estimates
+5. Uncertainties and conflicts between sources; list every UNVERIFIED claim
+6. Recommendation: the concrete choice for this lab and the first five steps in order
+7. A final fenced JSON block: {"dataSources":[{"name","url","coversHelsinki","licenceAllowsAutomatedUse","allowsPublishingDerived","cost","splitAdjusted","dividendAdjusted","delistedIncluded","quote"}],"recommended","dividendGapPctPerYear":{"omxh25":,"basket":,"source"},"survivorshipPctPerYear":{"low","high","source"},"costsBpsPerSide":{"low","typical","high"},"spreadBps":{"NOKIA.HE":,...},"recommendedSimulatorDefaults":{"feeBps","slippageBps","volumeCap"},"unverified":[],"openQuestions":[]}
