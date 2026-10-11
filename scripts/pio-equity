@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Talk with a Markets Lab Desk on k3s (namespace piople-equity) as human:me. Universes: us, fi, crypto.
+#   scripts/pio-equity <universe> say "kuka on paras?"   post to the Desk; the model answers within a minute
+#   scripts/pio-equity <universe> read [N]               the last N Desk messages (default 6)
+#   scripts/pio-equity <universe> log                    follow the pod's log
+#   scripts/pio-equity <universe> trader [N]             the LLM trader's last N decisions with reasons
+#   scripts/pio-equity <universe> needs                  the Deep Research the lab needs, ready-made briefs (paste into Gemini)
+#   scripts/pio-equity <universe> ingest <need> <file>   file the finished research (closes the need; the Desk sees it)
+set -euo pipefail
+U="${1:-}"; CMD="${2:-}"; [ $# -ge 2 ] && shift 2 || { sed -n '2,9p' "$0"; exit 0; }
+E=(kubectl -n piople-equity exec "deploy/equity-$U" --)
+DB=/data/$U/p.sqlite
+case "$CMD" in
+  say) "${E[@]}" node --no-warnings /app/src/cli/main.ts --db "$DB" --as human:me post --context equity-research-desk --text "$*" >/dev/null && echo posted ;;
+  read|trader) CTX=equity-research-desk; [ "$CMD" = trader ] && CTX=equity-private-llm_trader
+    "${E[@]}" node --no-warnings --input-type=module -e '
+      import { Store } from "/app/src/core/index.ts";
+      const s = new Store(process.argv[1]), ctx = process.argv[3];
+      const ev = []; for (let after = 0; ;) { const p = s.readEvents(ctx, "human:me", after, 500); ev.push(...p); if (p.length < 1) break; after = p.at(-1).seq; }
+      for (const e of ev.filter((e) => e.type === "message.posted" && (ctx !== "equity-private-llm_trader" || e.data.text.includes("llm-decision"))).slice(-Number(process.argv[2]))) console.log(`${e.actorId}: ${e.data.text}\n`);
+      s.close();' "$DB" "${1:-6}" "$CTX" ;;
+  needs) "${E[@]}" node --no-warnings /app/extensions/equity-lab/src/cli.mjs needs --out "/data/$U/real" ;;
+  ingest) [ $# -eq 2 ] || { echo "usage: ingest <need> <file>"; exit 2; }
+    kubectl -n piople-equity exec -i "deploy/equity-$U" -- sh -c "cat > /tmp/research-in.md && node --no-warnings /app/extensions/equity-lab/src/cli.mjs research-ingest --out /data/$U/real --id $1 --file /tmp/research-in.md" < "$2" ;;
+  log) kubectl -n piople-equity logs -f "deploy/equity-$U" ;;
+  *) sed -n '2,9p' "$0" ;;
+esac

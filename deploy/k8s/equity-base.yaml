@@ -1,0 +1,25 @@
+# Markets Lab (domain pack extensions/equity-lab): namespace, shared volume, network policy. Universes: equity-universe.yaml
+# (domain pack extensions/equity-lab): real daily bars from Yahoo, 10 rule-based paper strategies,
+# a Desk that talks through the model gateway. State in /data/v2 (db + ledger), prices refreshed daily by the CronJob.
+apiVersion: v1
+kind: Namespace
+metadata: { name: piople-equity }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: equity-data, namespace: piople-equity }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: equity, namespace: piople-equity }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to: [{ ipBlock: { cidr: 10.91.1.1/32 } }]
+      ports: [{ protocol: TCP, port: 8788 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16] } }]
+      ports: [{ protocol: TCP, port: 443 }]
